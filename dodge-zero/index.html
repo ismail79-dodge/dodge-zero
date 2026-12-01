@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DoDGE Zero — Stealth Real-Time Messenger</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#00f59b" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    :root {
+      --bg-void: #07080b;
+      --bg-panel: #0d1015;
+      --bg-card: #131820;
+      --accent: #00f59b;
+      --accent-dim: rgba(0, 245, 155, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-void);
+      color: #e6edf3;
+      overflow: hidden;
+      height: 100dvh;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .chat-bg {
+      background-color: #07080b;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(0, 245, 155, 0.04) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(0, 212, 255, 0.03) 0%, transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 22px 22px;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 245, 155, 0.4); }
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 12px rgba(0, 245, 155, 0.45)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 24px rgba(0, 245, 155, 0.8)); transform: scale(1.03); }
+    }
+    .logo-glow { animation: pulseGlow 2.4s infinite ease-in-out; }
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot:nth-child(1) { animation: bounceDot 1.2s infinite 0s; }
+    .typing-dot:nth-child(2) { animation: bounceDot 1.2s infinite 0.2s; }
+    .typing-dot:nth-child(3) { animation: bounceDot 1.2s infinite 0.4s; }
+  </style>
+</head>
+<body class="select-none">
+
+  <!-- SPLASH SCREEN -->
+  <div id="splashScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#07080b] transition-opacity duration-500">
+    <div class="logo-glow mb-5">
+      <svg width="84" height="84" viewBox="0 0 100 100" fill="none">
+        <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" stroke="#00f59b" stroke-width="5" fill="#0d1015"/>
+        <path d="M35 30 H52 C65 30 72 38 72 50 C72 62 65 70 52 70 H35 Z" stroke="#00f59b" stroke-width="6" fill="none"/>
+        <line x1="26" y1="78" x2="74" y2="22" stroke="#00f59b" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1 class="text-2xl font-extrabold tracking-wider text-white">DoDGE <span class="text-[#00f59b]">ZERO</span></h1>
+    <p class="mt-1.5 text-xs tracking-widest uppercase text-zinc-400">Dodge the noise. Own your chats.</p>
+    <div class="mt-6 h-1 w-36 overflow-hidden rounded-full bg-zinc-800">
+      <div class="h-full w-full origin-left animate-pulse bg-[#00f59b]"></div>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-[#07080b] p-4">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-800/90 bg-[#0d1015]/95 p-7 shadow-2xl backdrop-blur-xl">
+      <div class="flex flex-col items-center text-center">
+        <div class="mb-3 rounded-2xl border border-[#00f59b]/30 bg-[#00f59b]/10 p-3">
+          <svg width="44" height="44" viewBox="0 0 100 100" fill="none">
+            <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" stroke="#00f59b" stroke-width="6" fill="none"/>
+            <path d="M35 30 H52 C65 30 72 38 72 50 C72 62 65 70 52 70 H35 Z" stroke="#00f59b" stroke-width="6" fill="none"/>
+            <line x1="26" y1="78" x2="74" y2="22" stroke="#00f59b" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2 class="text-2xl font-bold text-white">DoDGE <span class="text-[#00f59b]">Zero</span></h2>
+        <p class="mt-1 text-xs text-zinc-400">Encrypted-feel stealth rooms, voice drops & auto-destruct timers</p>
+      </div>
+
+      <div id="configWarning" class="hidden mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+        ⚠️ <b>Firebase Config Missing:</b> Paste your Firebase keys inside <code>index.html</code> to enable live cloud sync across devices.
+      </div>
+
+      <div class="mt-6 space-y-4">
+        <div>
+          <label class="block text-xs font-medium uppercase tracking-wider text-zinc-400 mb-1.5">Stealth Alias / Name</label>
+          <input id="guestNameInput" type="text" maxlength="24" placeholder="e.g. DoDGE, Ghost, Zaid..."
+            class="w-full rounded-xl border border-zinc-800 bg-[#131820] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-[#00f59b] focus:outline-none" />
+        </div>
+
+        <button id="guestLoginBtn"
+          class="w-full rounded-xl bg-[#00f59b] py-3 text-sm font-bold text-black transition hover:brightness-110 active:scale-[0.99]">
+          Enter Stealth Mode (Instant Guest)
+        </button>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-zinc-800"></div>
+          <span class="mx-3 text-[11px] uppercase text-zinc-500">or</span>
+          <div class="flex-grow border-t border-zinc-800"></div>
+        </div>
+
+        <button id="googleLoginBtn"
+          class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-800 bg-[#131820] py-3 text-sm font-semibold text-white transition hover:border-zinc-700 hover:bg-zinc-800/70">
+          <svg class="h-4 w-4" viewBox="0 0 24 24">
+            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+            <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
+          </svg>
+          Continue with Google
+        </button>
+      </div>
+      <p class="mt-6 text-center text-[11px] text-zinc-500">Built by <span class="text-zinc-300 font-semibold">BlameXdev</span></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="hidden flex h-full w-full overflow-hidden bg-[#07080b]">
+
+    <!-- SIDEBAR (ROOMS & CHATS) -->
+    <aside id="sidebarPanel" class="flex w-full md:w-80 lg:w-96 flex-col border-r border-zinc-800/80 bg-[#0d1015] shrink-0">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3.5">
+        <button id="openProfileBtn" class="flex items-center gap-3 text-left group">
+          <div id="myAvatar" class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-emerald-500 to-teal-300 font-bold text-black text-sm ring-2 ring-[#00f59b]/40">
+            DZ
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="myDisplayName" class="text-sm font-bold text-white group-hover:text-[#00f59b] transition">Agent</span>
+              <span class="h-2 w-2 rounded-full bg-[#00f59b]"></span>
+            </div>
+            <p id="myStatusText" class="text-[11px] text-zinc-400 truncate max-w-[140px]">Stealth mode active</p>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-1.5">
+          <button id="newRoomBtn" title="New Room / DM" class="rounded-xl border border-zinc-800 bg-[#131820] p-2.5 text-zinc-300 hover:border-[#00f59b]/50 hover:text-[#00f59b] transition">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          </button>
+          <button id="logoutBtn" title="Sign Out" class="rounded-xl border border-zinc-800 bg-[#131820] p-2.5 text-zinc-400 hover:text-rose-400 transition">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="p-3">
+        <input id="roomSearchInput" type="text" placeholder="Search channels or operatives..."
+          class="w-full rounded-xl border border-zinc-800/90 bg-[#131820] px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-[#00f59b] focus:outline-none" />
+      </div>
+
+      <!-- Rooms List -->
+      <div id="roomsList" class="flex-1 overflow-y-auto px-2.5 space-y-1"></div>
+
+      <!-- Active Operatives Strip -->
+      <div class="border-t border-zinc-800/80 p-3">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-2">Online Operatives (Tap for 1-on-1 DM)</p>
+        <div id="onlineUsersList" class="flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+    </aside>
+
+    <!-- CHAT AREA -->
+    <main id="chatPanel" class="hidden md:flex flex-1 flex-col chat-bg relative">
+      <!-- Chat Header -->
+      <header class="flex items-center justify-between border-b border-zinc-800/80 bg-[#0d1015]/90 px-4 py-3 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+          <button id="mobileBackBtn" class="md:hidden rounded-lg p-1.5 text-zinc-300 hover:bg-zinc-800">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div id="activeRoomIcon" class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#00f59b]/15 text-[#00f59b] font-bold">
+            🌐
+          </div>
+          <div>
+            <h3 id="activeRoomTitle" class="text-sm font-bold text-white">Zero Lounge</h3>
+            <p id="activeRoomSubtitle" class="text-[11px] text-[#00f59b]">Public stealth channel</p>
+          </div>
+        </div>
+
+        <!-- Auto-Destruct Timer Selector -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-[#131820] px-2.5 py-1.5">
+            <span class="text-xs">👻</span>
+            <select id="ttlSelect" class="bg-transparent text-xs font-semibold text-zinc-200 focus:outline-none cursor-pointer">
+              <option value="0" class="bg-[#0d1015]">Timer: Off</option>
+              <option value="15" class="bg-[#0d1015]">15s Burn</option>
+              <option value="60" class="bg-[#0d1015]">1m Burn</option>
+              <option value="300" class="bg-[#0d1015]">5m Burn</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <!-- Messages Feed -->
+      <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-3 select-text"></div>
+
+      <!-- Typing Indicator -->
+      <div id="typingIndicatorBar" class="hidden px-4 py-1.5 text-xs text-[#00f59b] flex items-center gap-2">
+        <span class="inline-flex gap-1 rounded-full bg-[#131820] px-2.5 py-1.5 border border-zinc-800">
+          <span class="typing-dot h-1.5 w-1.5 rounded-full bg-[#00f59b]"></span>
+          <span class="typing-dot h-1.5 w-1.5 rounded-full bg-[#00f59b]"></span>
+          <span class="typing-dot h-1.5 w-1.5 rounded-full bg-[#00f59b]"></span>
+        </span>
+        <span id="typingUserText">Someone is typing...</span>
+      </div>
+
+      <!-- Reply Preview Bar -->
+      <div id="replyBar" class="hidden mx-4 mb-1 flex items-center justify-between rounded-xl border-l-4 border-[#00f59b] bg-[#131820] px-3 py-2 text-xs">
+        <div class="truncate">
+          <p id="replyToName" class="font-bold text-[#00f59b]">Replying to</p>
+          <p id="replyToText" class="truncate text-zinc-400">Message text</p>
+        </div>
+        <button id="cancelReplyBtn" class="ml-2 text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- Emoji Picker Popover -->
+      <div id="emojiPicker" class="hidden absolute bottom-20 left-4 z-30 grid grid-cols-8 gap-1.5 rounded-2xl border border-zinc-800 bg-[#0d1015] p-3 shadow-2xl">
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">😀</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">😂</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">🔥</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">❤️</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">👻</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">⚡</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">🎯</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">😎</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">👍</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">🙌</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">💀💀</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">🚀</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">🤝</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">👀</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">💯</button>
+        <button type="button" class="emoji-opt text-lg hover:scale-125 transition">🛡️</button>
+      </div>
+
+      <!-- Input Composer -->
+      <div class="border-t border-zinc-800/80 bg-[#0d1015] p-3">
+        <!-- Recording Overlay -->
+        <div id="recordingBar" class="hidden flex items-center justify-between rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="h-2.5 w-2.5 rounded-full bg-rose-500 animate-ping"></span>
+            <span class="text-xs font-semibold text-rose-300">Recording Voice Drop...</span>
+            <span id="recordTimer" class="font-mono-code text-xs text-white">0:00</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="cancelRecordBtn" class="rounded-lg px-2.5 py-1 text-xs text-zinc-400 hover:text-white">Cancel</button>
+            <button id="sendRecordBtn" class="rounded-xl bg-[#00f59b] px-3.5 py-1.5 text-xs font-bold text-black">Send Drop</button>
+          </div>
+        </div>
+
+        <!-- Standard Composer -->
+        <form id="messageForm" class="flex items-center gap-2">
+          <button type="button" id="emojiToggleBtn" class="rounded-xl p-2.5 text-zinc-400 hover:bg-zinc-800 hover:text-[#00f59b] transition">
+            😊
+          </button>
+          <label class="cursor-pointer rounded-xl p-2.5 text-zinc-400 hover:bg-zinc-800 hover:text-[#00f59b] transition" title="Send Photo">
+            <input id="imageInput" type="file" accept="image/*" class="hidden" />
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+          </label>
+          <input id="messageInput" type="text" autocomplete="off" placeholder="Transmit stealth message..."
+            class="flex-1 rounded-xl border border-zinc-800 bg-[#131820] px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#00f59b] focus:outline-none" />
+          <button type="button" id="micBtn" class="rounded-xl border border-zinc-800 bg-[#131820] p-2.5 text-[#00f59b] hover:bg-[#00f59b]/15 transition" title="Record Voice Note">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>
+          </button>
+          <button type="submit" id="sendBtn" class="hidden rounded-xl bg-[#00f59b] p-2.5 text-black font-bold hover:brightness-110 transition">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- PROFILE DRAWER -->
+  <div id="profileDrawer" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-[#0d1015] border-l border-zinc-800 p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-lg font-bold text-white">Stealth Identity</h3>
+          <button id="closeProfileBtn" class="rounded-lg p-1.5 text-zinc-400 hover:text-white">✕</button>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="text-xs text-zinc-400 uppercase">Codename</label>
+            <input id="editNameInput" type="text" maxlength="24" class="mt-1 w-full rounded-xl border border-zinc-800 bg-[#131820] px-3.5 py-2.5 text-sm text-white focus:border-[#00f59b] focus:outline-none"/>
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 uppercase">Status Bio</label>
+            <input id="editBioInput" type="text" maxlength="50" class="mt-1 w-full rounded-xl border border-zinc-800 bg-[#131820] px-3.5 py-2.5 text-sm text-white focus:border-[#00f59b] focus:outline-none"/>
+          </div>
+        </div>
+      </div>
+      <button id="saveProfileBtn" class="w-full rounded-xl bg-[#00f59b] py-3 text-sm font-bold text-black">Save Identity</button>
+    </div>
+  </div>
+
+  <!-- NEW ROOM MODAL -->
+  <div id="newRoomModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-zinc-800 bg-[#0d1015] p-6">
+      <h3 class="text-base font-bold text-white mb-3">Create Stealth Room</h3>
+      <input id="newRoomNameInput" type="text" maxlength="28" placeholder="e.g. Squad Ops, Night Shift..."
+        class="w-full rounded-xl border border-zinc-800 bg-[#131820] px-3.5 py-2.5 text-sm text-white focus:border-[#00f59b] focus:outline-none mb-4"/>
+      <div class="flex justify-end gap-2">
+        <button id="cancelNewRoomBtn" class="rounded-xl px-4 py-2 text-xs text-zinc-400 hover:text-white">Cancel</button>
+        <button id="confirmNewRoomBtn" class="rounded-xl bg-[#00f59b] px-4 py-2 text-xs font-bold text-black">Create Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onclick="this.classList.add('hidden')">
+    <img id="lightboxImg" src="" alt="Preview" class="max-h-[90vh] max-w-[92vw] rounded-2xl border border-zinc-800 shadow-2xl" />
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // =========================================================================
+    // STEP 2: PASTE YOUR FIREBASE CONFIG BELOW (Replace the placeholder values)
+    // =========================================================================
+    const firebaseConfig = {
+  apiKey: "AIzaSyAqsKk0tXstYlsquNJbew9q8FyZ2gdOOqQ",
+  authDomain: "dodge-zero-d0919.firebaseapp.com",
+  projectId: "dodge-zero-d0919",
+  storageBucket: "dodge-zero-d0919.firebasestorage.app",
+  messagingSenderId: "216121119714",
+  appId: "1:216121119714:web:09b7241ef18d1a54095fbb",
+  measurementId: "G-66K3NXY7F1"
+};
+    // =========================================================================
+
+    const isConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+    let app, auth, db;
+    if (isConfigured) {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } else {
+      document.getElementById("configWarning").classList.remove("hidden");
+    }
+
+    // Splash dismissal
+    setTimeout(() => {
+      const splash = document.getElementById("splashScreen");
+      splash.style.opacity = "0";
+      setTimeout(() => splash.classList.add("hidden"), 500);
+    }, 1100);
+
+    let currentUser = null;
+    let userProfile = { name: "Operative", bio: "Stealth mode active" };
+    let activeRoomId = "zero-lounge";
+    let replyContext = null;
+    let unsubMessages = null;
+    let unsubTyping = null;
+    let typingTimeout = null;
+
+    const authScreen = document.getElementById("authScreen");
+    const appShell = document.getElementById("appShell");
+
+    function showAuth() {
+      authScreen.classList.remove("hidden");
+      appShell.classList.add("hidden");
+    }
+
+    function showApp() {
+      authScreen.classList.add("hidden");
+      appShell.classList.remove("hidden");
+      document.getElementById("myDisplayName").textContent = userProfile.name;
+      document.getElementById("myStatusText").textContent = userProfile.bio;
+      document.getElementById("myAvatar").textContent = userProfile.name.slice(0, 2).toUpperCase();
+      initRoomsAndPresence();
+      selectRoom("zero-lounge", "Zero Lounge", "🌐", "Global stealth channel");
+    }
+
+    if (isConfigured) {
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          currentUser = user;
+          const savedName = localStorage.getItem("dz_name") || user.displayName || "Agent-" + user.uid.slice(0, 4);
+          const savedBio = localStorage.getItem("dz_bio") || "Stealth mode active";
+          userProfile = { name: savedName, bio: savedBio };
+          showApp();
+        } else {
+          showAuth();
+        }
+      });
+    } else {
+      showAuth();
+    }
+
+    document.getElementById("guestLoginBtn").addEventListener("click", async () => {
+      if (!isConfigured) return alert("Pehle index.html mein apna Firebase Config paste karein!");
+      const rawName = document.getElementById("guestNameInput").value.trim() || ("Ghost-" + Math.floor(100 + Math.random() * 900));
+      localStorage.setItem("dz_name", rawName);
+      await signInAnonymously(auth);
+    });
+
+    document.getElementById("googleLoginBtn").addEventListener("click", async () => {
+      if (!isConfigured) return alert("Pehle index.html mein apna Firebase Config paste karein!");
+      const provider = new GoogleAuthProvider();
+      const res = await signInWithPopup(auth, provider);
+      if (res.user?.displayName) localStorage.setItem("dz_name", res.user.displayName);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => isConfigured && signOut(auth));
+
+    // Profile Drawer
+    document.getElementById("openProfileBtn").addEventListener("click", () => {
+      document.getElementById("editNameInput").value = userProfile.name;
+      document.getElementById("editBioInput").value = userProfile.bio;
+      document.getElementById("profileDrawer").classList.remove("hidden");
+    });
+    document.getElementById("closeProfileBtn").addEventListener("click", () => document.getElementById("profileDrawer").classList.add("hidden"));
+    document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+      userProfile.name = document.getElementById("editNameInput").value.trim() || userProfile.name;
+      userProfile.bio = document.getElementById("editBioInput").value.trim() || "Stealth mode active";
+      localStorage.setItem("dz_name", userProfile.name);
+      localStorage.setItem("dz_bio", userProfile.bio);
+      document.getElementById("myDisplayName").textContent = userProfile.name;
+      document.getElementById("myStatusText").textContent = userProfile.bio;
+      document.getElementById("myAvatar").textContent = userProfile.name.slice(0, 2).toUpperCase();
+      document.getElementById("profileDrawer").classList.add("hidden");
+      if (currentUser && isConfigured) {
+        await setDoc(doc(db, "presence", currentUser.uid), { uid: currentUser.uid, name: userProfile.name, bio: userProfile.bio, updatedAt: serverTimestamp() }, { merge: true });
+      }
+    });
+
+    async function initRoomsAndPresence() {
+      await setDoc(doc(db, "rooms", "zero-lounge"), { name: "Zero Lounge", icon: "🌐", desc: "Global stealth channel", isGroup: true }, { merge: true });
+      await setDoc(doc(db, "presence", currentUser.uid), { uid: currentUser.uid, name: userProfile.name, bio: userProfile.bio, updatedAt: serverTimestamp() }, { merge: true });
+
+      onSnapshot(collection(db, "rooms"), (snap) => {
+        const list = document.getElementById("roomsList");
+        list.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const r = docSnap.data();
+          if (r.dmUsers && !r.dmUsers.includes(currentUser.uid)) return;
+          const title = r.dmUsers ? (r.dmNames?.[r.dmUsers.find(id => id !== currentUser.uid)] || "Direct Chat") : r.name;
+          const icon = r.dmUsers ? "🔒" : (r.icon || "🛡️");
+          const btn = document.createElement("button");
+          btn.className = `w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${docSnap.id === activeRoomId ? "bg-[#00f59b]/15 border border-[#00f59b]/40" : "hover:bg-[#131820]"}`;
+          btn.innerHTML = `
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#131820] text-base shrink-0">${icon}</div>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-semibold text-white">${escapeHtml(title)}</p>
+              <p class="truncate text-[11px] text-zinc-400">${escapeHtml(r.desc || "Encrypted stealth channel")}</p>
+            </div>`;
+          btn.onclick = () => selectRoom(docSnap.id, title, icon, r.desc || "Stealth channel");
+          list.appendChild(btn);
+        });
+      });
+
+      onSnapshot(collection(db, "presence"), (snap) => {
+        const bar = document.getElementById("onlineUsersList");
+        bar.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const u = docSnap.data();
+          if (u.uid === currentUser.uid) return;
+          const chip = document.createElement("button");
+          chip.className = "flex items-center gap-1.5 rounded-full border border-zinc-800 bg-[#131820] px-3 py-1 text-xs text-zinc-200 hover:border-[#00f59b] shrink-0";
+          chip.innerHTML = `<span class="h-2 w-2 rounded-full bg-[#00f59b]"></span><span>${escapeHtml(u.name)}</span>`;
+          chip.onclick = async () => {
+            const dmId = [currentUser.uid, u.uid].sort().join("_");
+            await setDoc(doc(db, "rooms", dmId), {
+              dmUsers: [currentUser.uid, u.uid],
+              dmNames: { [currentUser.uid]: userProfile.name, [u.uid]: u.name },
+              desc: "1-on-1 Direct Channel"
+            }, { merge: true });
+            selectRoom(dmId, u.name, "🔒", "1-on-1 Direct Channel");
+          };
+          bar.appendChild(chip);
+        });
+      });
+    }
+
+    // New Room Modal
+    document.getElementById("newRoomBtn").onclick = () => document.getElementById("newRoomModal").classList.remove("hidden");
+    document.getElementById("cancelNewRoomBtn").onclick = () => document.getElementById("newRoomModal").classList.add("hidden");
+    document.getElementById("confirmNewRoomBtn").onclick = async () => {
+      const name = document.getElementById("newRoomNameInput").value.trim();
+      if (!name) return;
+      const ref = await addDoc(collection(db, "rooms"), { name, icon: "⚡", desc: "Private stealth squad", isGroup: true });
+      document.getElementById("newRoomNameInput").value = "";
+      document.getElementById("newRoomModal").classList.add("hidden");
+      selectRoom(ref.id, name, "⚡", "Private stealth squad");
+    };
+
+    function selectRoom(roomId, title, icon, desc) {
+      activeRoomId = roomId;
+      document.getElementById("activeRoomTitle").textContent = title;
+      document.getElementById("activeRoomIcon").textContent = icon;
+      document.getElementById("activeRoomSubtitle").textContent = desc;
+
+      // Mobile view switch
+      document.getElementById("sidebarPanel").classList.add("hidden", "md:flex");
+      document.getElementById("chatPanel").classList.remove("hidden");
+      document.getElementById("chatPanel").classList.add("flex");
+
+      if (unsubMessages) unsubMessages();
+      if (unsubTyping) unsubTyping();
+
+      const q = query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt", "asc"), limit(80));
+      unsubMessages = onSnapshot(q, (snap) => {
+        const container = document.getElementById("messagesContainer");
+        container.innerHTML = "";
+        const now = Date.now();
+        snap.forEach((mDoc) => {
+          const m = mDoc.data();
+          if (m.expiresAt && m.expiresAt <= now) {
+            deleteDoc(doc(db, "rooms", roomId, "messages", mDoc.id)).catch(() => {});
+            return;
+          }
+          renderMessage(mDoc.id, m);
+        });
+        container.scrollTop = container.scrollHeight;
+      });
+
+      unsubTyping = onSnapshot(collection(db, "rooms", roomId, "typing"), (snap) => {
+        const typers = [];
+        snap.forEach((d) => {
+          if (d.id !== currentUser.uid && d.data().isTyping) typers.push(d.data().name);
+        });
+        const bar = document.getElementById("typingIndicatorBar");
+        if (typers.length > 0) {
+          document.getElementById("typingUserText").textContent = `${typers.join(", ")} typing...`;
+          bar.classList.remove("hidden");
+        } else {
+          bar.classList.add("hidden");
+        }
+      });
+    }
+
+    document.getElementById("mobileBackBtn").onclick = () => {
+      document.getElementById("chatPanel").classList.add("hidden");
+      document.getElementById("sidebarPanel").classList.remove("hidden");
+    };
+
+    function renderMessage(id, m) {
+      const isMe = m.uid === currentUser.uid;
+      const container = document.getElementById("messagesContainer");
+      const wrap = document.createElement("div");
+      wrap.className = `flex flex-col ${isMe ? "items-end" : "items-start"}`;
+
+      const ttlBadge = m.expiresAt ? `<span class="ttl-timer font-mono-code text-[10px] text-amber-400 ml-2" data-exp="${m.expiresAt}">⏱</span>` : "";
+      const replyHtml = m.replyTo ? `<div class="mb-1.5 rounded-lg border-l-2 border-[#00f59b] bg-black/30 px-2.5 py-1 text-[11px] text-zinc-300"><b>${escapeHtml(m.replyTo.name)}:</b> ${escapeHtml(m.replyTo.text)}</div>` : "";
+
+      let bodyHtml = "";
+      if (m.image) {
+        bodyHtml = `<img src="${m.image}" class="max-h-60 rounded-xl cursor-pointer object-cover" onclick="document.getElementById('lightboxImg').src=this.src;document.getElementById('lightboxModal').classList.remove('hidden')" />`;
+      } else if (m.audio) {
+        bodyHtml = `
+          <div class="flex items-center gap-2.5 py-1">
+            <audio controls src="${m.audio}" class="h-8 w-48"></audio>
+          </div>`;
+      } else {
+        bodyHtml = `<p class="text-sm leading-relaxed break-words">${escapeHtml(m.text || "")}</p>`;
+      }
+
+      wrap.innerHTML = `
+        <div class="group relative max-w-[82%] md:max-w-[65%] rounded-2xl px-3.5 py-2.5 shadow-md ${isMe ? "bg-[#00f59b] text-black rounded-br-sm" : "bg-[#131820] text-zinc-100 border border-zinc-800 rounded-bl-sm"}">
+          ${!isMe ? `<p class="text-[11px] font-bold text-[#00f59b] mb-0.5">${escapeHtml(m.senderName || "Agent")}</p>` : ""}
+          ${replyHtml}
+          ${bodyHtml}
+          <div class="mt-1 flex items-center justify-end gap-1 text-[10px] ${isMe ? "text-black/70" : "text-zinc-500"}">
+            ${ttlBadge}
+            <button class="reply-btn opacity-70 hover:opacity-100 ml-1" title="Reply">↩</button>
+            ${isMe ? `<button class="del-btn opacity-70 hover:opacity-100 ml-1" title="Delete">🗑</button>` : ""}
+          </div>
+        </div>`;
+
+      wrap.querySelector(".reply-btn").onclick = () => {
+        replyContext = { name: m.senderName, text: m.text || (m.image ? "📷 Photo" : "🎤 Voice Drop") };
+        document.getElementById("replyToName").textContent = `Replying to ${replyContext.name}`;
+        document.getElementById("replyToText").textContent = replyContext.text;
+        document.getElementById("replyBar").classList.remove("hidden");
+      };
+
+      const delBtn = wrap.querySelector(".del-btn");
+      if (delBtn) delBtn.onclick = () => deleteDoc(doc(db, "rooms", activeRoomId, "messages", id));
+
+      container.appendChild(wrap);
+    }
+
+    // Live countdown updater for auto-destruct messages
+    setInterval(() => {
+      const now = Date.now();
+      document.querySelectorAll(".ttl-timer").forEach((el) => {
+        const exp = Number(el.dataset.exp);
+        const left = Math.max(0, Math.ceil((exp - now) / 1000));
+        el.textContent = `⏱ ${left}s`;
+        if (left === 0) el.closest(".flex-col")?.remove();
+      });
+    }, 1000);
+
+    document.getElementById("cancelReplyBtn").onclick = () => {
+      replyContext = null;
+      document.getElementById("replyBar").classList.add("hidden");
+    };
+
+    // Input & Typing Indicator
+    const msgInput = document.getElementById("messageInput");
+    const micBtn = document.getElementById("micBtn");
+    const sendBtn = document.getElementById("sendBtn");
+
+    msgInput.addEventListener("input", () => {
+      const hasText = msgInput.value.trim().length > 0;
+      micBtn.classList.toggle("hidden", hasText);
+      sendBtn.classList.toggle("hidden", !hasText);
+
+      if (currentUser && isConfigured) {
+        setDoc(doc(db, "rooms", activeRoomId, "typing", currentUser.uid), { name: userProfile.name, isTyping: true });
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+          setDoc(doc(db, "rooms", activeRoomId, "typing", currentUser.uid), { name: userProfile.name, isTyping: false });
+        }, 1800);
+      }
+    });
+
+    // Emoji Picker
+    document.getElementById("emojiToggleBtn").onclick = () => document.getElementById("emojiPicker").classList.toggle("hidden");
+    document.querySelectorAll(".emoji-opt").forEach((b) => {
+      b.onclick = () => {
+        msgInput.value += b.textContent;
+        msgInput.dispatchEvent(new Event("input"));
+        document.getElementById("emojiPicker").classList.add("hidden");
+      };
+    });
+
+    async function sendPayload(extra) {
+      if (!currentUser || !isConfigured) return;
+      const ttlSec = Number(document.getElementById("ttlSelect").value);
+      const payload = {
+        uid: currentUser.uid,
+        senderName: userProfile.name,
+        createdAt: serverTimestamp(),
+        expiresAt: ttlSec > 0 ? Date.now() + ttlSec * 1000 : null,
+        replyTo: replyContext,
+        ...extra
+      };
+      replyContext = null;
+      document.getElementById("replyBar").classList.add("hidden");
+      await addDoc(collection(db, "rooms", activeRoomId, "messages"), payload);
+      await setDoc(doc(db, "rooms", activeRoomId, "typing", currentUser.uid), { name: userProfile.name, isTyping: false });
+    }
+
+    document.getElementById("messageForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+      msgInput.value = "";
+      msgInput.dispatchEvent(new Event("input"));
+      await sendPayload({ text });
+    });
+
+    // Image Upload + Compression
+    document.getElementById("imageInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 720;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.72);
+          await sendPayload({ image: compressed });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    // Voice Notes Recorder
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recInterval = null;
+
+    micBtn.onclick = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+        mediaRecorder.start();
+        document.getElementById("messageForm").classList.add("hidden");
+        document.getElementById("recordingBar").classList.remove("hidden");
+        let sec = 0;
+        document.getElementById("recordTimer").textContent = "0:00";
+        recInterval = setInterval(() => {
+          sec++;
+          document.getElementById("recordTimer").textContent = `0:${sec < 10 ? "0" + sec : sec}`;
+        }, 1000);
+      } catch {
+        alert("Microphone permission allow karein voice note bhejne ke liye.");
+      }
+    };
+
+    document.getElementById("cancelRecordBtn").onclick = () => {
+      clearInterval(recInterval);
+      mediaRecorder?.stop();
+      document.getElementById("recordingBar").classList.add("hidden");
+      document.getElementById("messageForm").classList.remove("hidden");
+    };
+
+    document.getElementById("sendRecordBtn").onclick = () => {
+      clearInterval(recInterval);
+      if (!mediaRecorder) return;
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: "audio/webm" });
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          await sendPayload({ audio: reader.result });
+        };
+        reader.readAsDataURL(blob);
+      };
+      mediaRecorder.stop();
+      document.getElementById("recordingBar").classList.add("hidden");
+      document.getElementById("messageForm").classList.remove("hidden");
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+  </script>
+
+  <!-- SERVICE WORKER REGISTRATION FOR PWA / APK -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

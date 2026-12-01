@@ -1,0 +1,26 @@
+{
+    "id": "/",
+    "name": "DoDGE Zero",
+    "short_name": "DoDGE Zero",
+    "description": "Stealth real-time messaging with auto-destruct timers and voice notes.",
+    "start_url": "/index.html",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#07080b",
+    "theme_color": "#00f59b",
+    "icons": [
+      {
+        "src": "/icons/icon-192.png",
+        "sizes": "192x192",
+        "type": "image/png",
+        "purpose": "any"
+      },
+      {
+        "src": "/icons/icon-512.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "any maskable"
+      }
+    ]
+  }
